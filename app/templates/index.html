@@ -1,0 +1,321 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gas Station Queue Optimization Simulator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18" />
+            <path d="M15 9h2a2 2 0 0 1 2 2v7a2 2 0 0 0 2 2v0a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 4" />
+            <path d="M6 10h6" />
+            <path d="M2 22h14" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">Gas Station Queue Optimization Simulator</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">Discrete-Event Simulation • Poisson Arrivals • Triangular Service • FCFS</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="preset-group" role="group" aria-label="Demand presets">
+          <button type="button" class="btn btn-chip" data-preset="light" data-i18n="presetLight">Light (0.45/min)</button>
+          <button type="button" class="btn btn-chip active" data-preset="balanced" data-i18n="presetBalanced">Balanced (0.85/min)</button>
+          <button type="button" class="btn btn-chip" data-preset="rush" data-i18n="presetRush">Rush Hour (1.35/min)</button>
+        </div>
+        <button type="button" id="btnExportCsv" class="btn btn-outline" title="Download Scenario CSV">
+          <span data-i18n="exportCsv">Export CSV</span>
+        </button>
+        <button type="button" id="btnExportJson" class="btn btn-outline" title="Download Full JSON">
+          <span data-i18n="exportJson">Export JSON</span>
+        </button>
+        <button type="button" id="btnLangToggle" class="btn btn-icon" title="Switch Language (EN / AR)">EN / ع</button>
+        <button type="button" id="btnThemeToggle" class="btn btn-icon" aria-label="Toggle dark mode" title="Toggle Light / Dark">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-grid">
+      <!-- Left Control Panel -->
+      <aside class="control-panel card">
+        <div class="panel-header">
+          <h2 data-i18n="parametersTitle">Simulation Parameters</h2>
+          <span class="unit-pill" data-i18n="unitMinutes">All units: minutes</span>
+        </div>
+
+        <form id="simForm" novalidate>
+          <div class="field-group">
+            <label for="arrivalRate" class="field-label">
+              <span data-i18n="arrivalRateLabel">Arrival Rate (Î», cars/min)</span>
+              <span class="field-hint" id="arrivalPerHourHint">51.0 cars/hr</span>
+            </label>
+            <input type="number" id="arrivalRate" name="arrival_rate" step="0.05" min="0.05" max="10" value="0.85" required />
+            <div class="field-sub" id="meanInterarrivalHint">Mean inter-arrival: 1.18 min</div>
+          </div>
+
+          <div class="section-divider">
+            <span data-i18n="serviceDistTitle">Fueling Service Time (Triangular)</span>
+          </div>
+
+          <div class="triple-inputs">
+            <div class="field-group">
+              <label for="minService" class="field-label" data-i18n="minLabel">Min (a)</label>
+              <input type="number" id="minService" name="min_service" step="0.1" min="0.1" max="60" value="2.0" required />
+            </div>
+            <div class="field-group">
+              <label for="modeService" class="field-label" data-i18n="modeLabel">Mode (c)</label>
+              <input type="number" id="modeService" name="mode_service" step="0.1" min="0.1" max="60" value="3.5" required />
+            </div>
+            <div class="field-group">
+              <label for="maxService" class="field-label" data-i18n="maxLabel">Max (b)</label>
+              <input type="number" id="maxService" name="max_service" step="0.1" min="0.1" max="120" value="6.0" required />
+            </div>
+          </div>
+          <div class="field-sub" id="meanServiceHint">Expected E[S] = 3.83 min • Theoretical minimum stable pumps ≈ 4</div>
+
+          <div class="section-divider">
+            <span data-i18n="experimentSettingsTitle">Experiment & SLA</span>
+          </div>
+
+          <div class="double-inputs">
+            <div class="field-group">
+              <label for="simDuration" class="field-label" data-i18n="durationLabel">Duration (min)</label>
+              <input type="number" id="simDuration" name="sim_duration" step="30" min="30" max="10080" value="480" required />
+            </div>
+            <div class="field-group">
+              <label for="numReplications" class="field-label" data-i18n="replicationsLabel">Replications</label>
+              <input type="number" id="numReplications" name="num_replications" step="5" min="1" max="200" value="30" required />
+            </div>
+          </div>
+
+          <div class="double-inputs">
+            <div class="field-group">
+              <label for="waitThreshold" class="field-label" data-i18n="slaLabel">Average Waiting Time Target (min)</label>
+              <input type="number" id="waitThreshold" name="wait_threshold" step="0.25" min="0.25" max="60" value="2.0" required />
+            </div>
+            <div class="field-group">
+              <label for="baseSeed" class="field-label" data-i18n="seedLabel">Random Seed</label>
+              <input type="number" id="baseSeed" name="base_seed" step="1" value="42" required />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <span data-i18n="inspectPumpLabel">Inspect Scenario Detail (1–8 Pumps)</span>
+            </div>
+            <div class="pump-pills" id="pumpPills" role="group" aria-label="Select pump scenario to inspect">
+              <button type="button" class="pump-pill active" data-pump="auto">Auto</button>
+              <button type="button" class="pump-pill" data-pump="1">1</button>
+              <button type="button" class="pump-pill" data-pump="2">2</button>
+              <button type="button" class="pump-pill" data-pump="3">3</button>
+              <button type="button" class="pump-pill" data-pump="4">4</button>
+              <button type="button" class="pump-pill" data-pump="5">5</button>
+              <button type="button" class="pump-pill" data-pump="6">6</button>
+              <button type="button" class="pump-pill" data-pump="7">7</button>
+              <button type="button" class="pump-pill" data-pump="8">8</button>
+            </div>
+          </div>
+
+          <div id="formError" class="alert-error hidden" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" id="btnRunSim" class="btn btn-primary">
+              <span class="spinner hidden" id="runSpinner"></span>
+              <span data-i18n="runButton">Run Simulation (1–8 Pumps)</span>
+            </button>
+            <button type="button" id="btnReset" class="btn btn-ghost" data-i18n="resetButton">Reset Defaults</button>
+          </div>
+        </form>
+      </aside>
+
+      <!-- Main Analytics Area -->
+      <main class="dashboard-main">
+        <!-- Recommendation Banner -->
+        <section id="recommendationBanner" class="rec-banner card">
+          <div class="rec-left">
+            <span class="rec-status-pill" id="recStatusPill">OPTIMAL FOUND</span>
+            <h2 class="rec-title" id="recHeadline">Recommended Configuration: 4 Pumps</h2>
+            <p class="rec-desc" id="recDescription">Evaluating all 1–8 pump scenarios across 30 replications...</p>
+          </div>
+          <div class="rec-right" id="feasibleBadges"></div>
+        </section>
+
+        <!-- 4 KPI Cards -->
+        <section class="kpi-grid">
+          <article class="kpi-card card">
+            <div class="kpi-label" data-i18n="kpiRecPumps">Recommended Pumps</div>
+            <div class="kpi-value" id="kpiRecValue">—</div>
+            <div class="kpi-meta" id="kpiRecMeta">Target ≤ 2.00 min</div>
+          </article>
+          <article class="kpi-card card">
+            <div class="kpi-label" data-i18n="kpiAvgWait">Avg Waiting Time</div>
+            <div class="kpi-value" id="kpiWaitValue">—</div>
+            <div class="kpi-meta" id="kpiWaitMeta">± 0.00 min std</div>
+          </article>
+          <article class="kpi-card card">
+            <div class="kpi-label" data-i18n="kpiUtilization">Pump Utilization</div>
+            <div class="kpi-value" id="kpiUtilValue">—</div>
+            <div class="kpi-meta" id="kpiUtilMeta">Across active pumps</div>
+          </article>
+          <article class="kpi-card card">
+            <div class="kpi-label" data-i18n="kpiQueueServed">Avg / Peak Queue & Served</div>
+            <div class="kpi-value" id="kpiQueueValue">—</div>
+            <div class="kpi-meta" id="kpiQueueMeta">Cars served: —</div>
+          </article>
+        </section>
+
+        <!-- Charts Row 1 -->
+        <section class="charts-grid">
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="chartWaitTitle">Average Waiting Time by Pump Count (1–8)</h3>
+                <p class="card-caption" data-i18n="chartWaitCaption">Mean ± 95% CI with dashed SLA target line</p>
+              </div>
+              <span class="badge badge-neutral" id="waitChartBadge">Target ≤ 2.00 min</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="waitChart"></canvas>
+            </div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="chartTradeoffTitle">Utilization vs. Queue Length (1–8)</h3>
+                <p class="card-caption" data-i18n="chartTradeoffCaption">Resource efficiency vs. customer congestion</p>
+              </div>
+              <span class="badge badge-neutral" data-i18n="tradeoffBadge">Dual Axis</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="tradeoffChart"></canvas>
+            </div>
+          </article>
+        </section>
+
+        <!-- Charts Row 2: Focused Scenario Inspection -->
+        <section class="charts-grid">
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h3 id="perPumpTitle">Per-Pump Utilization Breakdown</h3>
+                <p class="card-caption" data-i18n="perPumpCaption">Mean utilization across replications for selected pump count</p>
+              </div>
+              <span class="badge badge-accent" id="focusPumpBadge">4 Pumps</span>
+            </div>
+            <div id="perPumpBars" class="per-pump-list"></div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h3 id="timelineTitle">Queue Length Over Time (Replication #1)</h3>
+                <p class="card-caption" data-i18n="timelineCaption">Step trajectory of waiting vehicles over the simulation horizon</p>
+              </div>
+              <span class="badge badge-neutral" id="timelinePeakBadge">Peak: —</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="timelineChart"></canvas>
+            </div>
+          </article>
+        </section>
+
+        <!-- Full Scenario Comparison Table (1-8) -->
+        <section class="card table-card">
+          <div class="card-header">
+            <div>
+              <h3 data-i18n="tableComparisonTitle">Scenario Comparison Matrix (1 to 8 Pumps)</h3>
+              <p class="card-caption" data-i18n="tableComparisonCaption">Click any row to inspect its per-pump utilization, queue timeline, and event trace</p>
+            </div>
+            <span class="badge badge-neutral" id="tableRepsBadge">30 Replications</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="comparisonTable">
+              <thead>
+                <tr>
+                  <th data-i18n="colPumps">Pumps</th>
+                  <th data-i18n="colAvgWait">Avg Wait (min)</th>
+                  <th data-i18n="colStdWait">Std Dev</th>
+                  <th data-i18n="colCiWait">95% CI (±)</th>
+                  <th data-i18n="colUtil">Utilization</th>
+                  <th data-i18n="colAvgQueue">Avg Queue</th>
+                  <th data-i18n="colMaxQueue">Max Queue (Mean)</th>
+                  <th data-i18n="colServed">Cars Served</th>
+                  <th data-i18n="colStatus">SLA Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Detailed Diagnostics Tabs: Replications & Event Calendar Log -->
+        <section class="card table-card">
+          <div class="card-header">
+            <div class="tab-bar" role="tablist">
+              <button type="button" class="tab-btn active" data-tab="replications" data-i18n="tabReplications">Replication Results</button>
+              <button type="button" class="tab-btn" data-tab="events" data-i18n="tabEvents">Discrete-Event Log (Rep #1)</button>
+            </div>
+            <span class="badge badge-accent" id="detailTabPumpBadge">Inspecting 4 Pumps</span>
+          </div>
+
+          <div id="tabReplications" class="tab-panel active">
+            <div class="table-scroll table-scroll-sm">
+              <table class="data-table" id="replicationsTable">
+                <thead>
+                  <tr>
+                    <th>Rep #</th>
+                    <th>Seed</th>
+                    <th>Arrived</th>
+                    <th>Served</th>
+                    <th>Avg Wait (min)</th>
+                    <th>Max Wait (min)</th>
+                    <th>Utilization</th>
+                    <th>Avg Queue</th>
+                    <th>Max Queue</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="tabEvents" class="tab-panel">
+            <div class="table-scroll table-scroll-sm">
+              <table class="data-table" id="eventsTable">
+                <thead>
+                  <tr>
+                    <th>Time (min)</th>
+                    <th>Event Type</th>
+                    <th>Car ID</th>
+                    <th>Pump ID</th>
+                    <th>Queue Length</th>
+                    <th>Busy Pumps</th>
+                    <th>Wait (min)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Shared Canvas Tooltip -->
+  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
+
