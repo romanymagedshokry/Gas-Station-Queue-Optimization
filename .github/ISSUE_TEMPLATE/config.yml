@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Project documentation
+    url: https://github.com/romanymagedshokry/Gas-Station-Queue-Optimization#readme
+    about: Read the README and project documentation before opening an issue.
