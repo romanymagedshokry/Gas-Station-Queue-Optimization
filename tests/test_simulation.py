@@ -1,5 +1,8 @@
 """Integration tests for Discrete-Event Simulation Engine and Experiment Runner (S2/S6/S7)."""
 
+import csv
+import json
+
 from simulation.config import SimulationConfig
 from simulation.experiment_runner import run_full_experiment
 from simulation.simulation_engine import GasStationSimulator
@@ -99,3 +102,27 @@ def test_observation_utilization_is_not_inflated_by_drain_time() -> None:
     result = GasStationSimulator(cfg, num_pumps=1).run_replication(0)
     assert result.drain_duration >= 0
     assert 0.0 <= result.pump_utilization <= 1.0
+
+
+def test_scenario_csv_exports_per_pump_utilization(tmp_path) -> None:
+    report = run_full_experiment(
+        arrival_rate=0.85,
+        min_service=2.0,
+        mode_service=3.5,
+        max_service=6.0,
+        sim_duration=30.0,
+        num_replications=2,
+        base_seed=17,
+    )
+    csv_path, _ = report.save_to_disk(tmp_path)
+    with csv_path.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+
+    assert len(rows) == 8
+    for row in rows:
+        utilizations = json.loads(row["per_pump_utilization"])
+        percentages = json.loads(row["per_pump_utilization_pct"])
+        assert len(utilizations) == int(row["num_pumps"])
+        assert len(percentages) == int(row["num_pumps"])
+        assert all(0.0 <= value <= 1.0 for value in utilizations)
+        assert all(0.0 <= value <= 100.0 for value in percentages)
