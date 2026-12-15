@@ -1,27 +1,74 @@
-# Model Assumptions & Parameter Dictionary
+# Model Assumptions
 
-## 1. Core Modeling Assumptions
-- **Unified Time Unit:** All durations and timestamps use minutes; arrival rate uses cars/minute.
-- **Arrival Process:** Homogeneous Poisson process with rate `lambda > 0`; inter-arrival times are i.i.d. Exponential(`lambda`).
-- **Service Time:** Independent Triangular(`min_service`, `mode_service`, `max_service`) service durations.
-- **Queue Discipline:** Infinite-capacity FCFS single waiting line feeding all pumps.
-- **Resources:** Pumps are homogeneous; an arrival takes the lowest-index idle pump if available.
-- **Customer cohort:** All arrivals strictly before the observation horizon are accepted; no new arrivals are generated during drain.
-- **Drain policy:** Continue service completions after the observation horizon until every accepted customer has completed. Full customer waits include any time spent waiting after the horizon.
-- **Observation metrics:** Pump utilization, time-average queue length, peak queue length, and throughput use only the configured observation interval.
-- **CRN:** Each replication uses deterministic arrival and service RNG streams. All pump-count scenarios within a replication use the same arrival and service requirements. Replications use different seeds.
-- **No balking/reneging:** Customers do not leave the queue. There is no finite queue capacity, pump breakdown, priority class, or time-varying arrival rate.
+This document explains the probability models and operating rules implemented by the Gas Station Queue Optimization Simulator. The simulation clock and all durations are measured in **minutes**.
 
-## 2. Parameter Dictionary
+## 1. Vehicle arrivals: Homogeneous Poisson Process
 
-| Parameter | Type | Unit | Default | Constraint |
-|---|---|---|---:|---|
-| `arrival_rate` | float | cars/minute | 0.85 | finite and > 0 |
-| `min_service` | float | minutes | 2.0 | finite and > 0 |
-| `mode_service` | float | minutes | 3.5 | min ≤ mode ≤ max |
-| `max_service` | float | minutes | 6.0 | ≥ mode |
-| `sim_duration` | float | minutes | 480.0 | finite and > 0 |
-| `num_replications` | int | count | 30 | 1–500 in engine; API workload capped |
-| `base_seed` | int | integer | 42 | integer |
-| `wait_threshold` | float | minutes | 2.0 | finite and > 0 |
-| `min_pumps` / `max_pumps` | int | pumps | 1 / 8 | 1 ≤ min ≤ max ≤ 16 (API uses 1–8) |
+Vehicle arrivals are represented by a homogeneous Poisson process with a constant rate, \(\lambda\), measured in cars per minute. For an interval of length \(t\), the number of arrivals is modeled as \(N(t) \sim \operatorname{Poisson}(\lambda t)\).
+
+The model assumes independent increments and a constant average arrival intensity during the observation window. It does not model rush-hour patterns or other time-varying arrival rates.
+
+## 2. Inter-arrival times: Exponential Distribution
+
+The time between consecutive arrivals is sampled independently from an exponential distribution with rate \(\lambda\): \(T \sim \operatorname{Exponential}(\lambda)\), with mean \(E[T] = 1/\lambda\).
+
+The implementation generates an inter-arrival gap, adds it to the simulation clock, and accepts the arrival only when its timestamp is strictly less than the configured observation horizon. A fixed random seed makes the generated sequence reproducible.
+
+## 3. Fueling service: Triangular Distribution
+
+Each vehicle receives an independently sampled service duration from \(S \sim \operatorname{Triangular}(a,m,b)\), where:
+
+- \(a\): minimum service duration (`min_service`).
+- \(m\): most likely service duration / mode (`mode_service`).
+- \(b\): maximum service duration (`max_service`).
+
+The required ordering is \(a \le m \le b\). The theoretical mean is \(E[S] = (a+m+b)/3\). The model uses one advancing random stream per replication rather than reseeding for each customer. A degenerate case where minimum equals maximum returns that constant duration.
+
+## 4. Queue discipline: First Come, First Served (FCFS)
+
+All waiting vehicles share one logical queue. The vehicle that joins first is the next vehicle assigned when a pump becomes idle. Pumps are homogeneous, and the pump manager assigns an available pump according to its implemented allocation order.
+
+The model assumes an unlimited waiting line. Customers do not balk before joining or renege after joining. There are no priority classes.
+
+## 5. Discrete-Event Simulation (DES)
+
+The system advances from one scheduled event to the next rather than updating every minute or second. The event calendar orders events by event time and the defined tie-breaking priority.
+
+The main event flow is:
+
+1. **Arrival:** a vehicle enters the system.
+2. **Service start:** if a pump is available, the vehicle starts service; otherwise it joins the FCFS queue.
+3. **Service completion / departure:** the vehicle leaves service and the pump becomes available; the next queued vehicle may start service.
+
+This event-driven approach avoids processing time steps at which no state change occurs.
+
+## 6. Replications and reproducibility
+
+A replication is one complete stochastic run for a particular pump-count scenario. The experiment runner repeats scenarios using distinct deterministic seeds derived from `base_seed`.
+
+The implementation uses **Common Random Numbers (CRN)**: within the same replication index, pump-count scenarios share the same generated arrival times and customer service requirements. This supports a fairer scenario comparison by reducing variation caused solely by different random input streams. Different replication indices use different seeds.
+
+The report aggregates replication-level results and estimates uncertainty in the mean waiting time. The recommendation rule uses the upper endpoint of the 95% confidence interval, not only the point estimate.
+
+## 7. Observation horizon and drain policy
+
+New arrivals are generated only before the configured observation horizon. At the horizon, the accepted customer cohort is fixed. The engine then continues processing service completions until all accepted customers have completed (the **drain phase**).
+
+- Waiting times include the complete waits of all customers accepted during the observation period, including customers still waiting at the horizon.
+- Pump utilization, time-average queue length, peak queue length, and throughput are measured over the configured observation interval, not extended by the drain phase.
+- The report distinguishes completions by the observation horizon from completions during drain.
+
+## 8. Simplifying assumptions and limitations
+
+- Arrival intensity is constant during a run.
+- Service durations are independent triangular samples and do not depend on vehicle type or fuel quantity.
+- Pumps are identical and do not fail or undergo maintenance.
+- The queue has unlimited capacity and follows FCFS.
+- Customers do not abandon the queue.
+- The model does not include payment delays, traffic outside the station, staffing constraints, fuel shortages, or observed real-station calibration data.
+
+Results should be interpreted as outputs of the stated simulation model, not direct predictions or measurements for every real gas station.
+
+## 9. Parameter reference
+
+See [Parameter Dictionary](Parameter_Dictionary.md) for every input's type, unit, default value, validation rule, and baseline configuration.
