@@ -24,3 +24,10 @@ def test_confidence_interval_uses_student_t_for_small_samples():
     assert mean == 2.0
     assert std == 2 ** 0.5
     assert half_width == pytest.approx(12.706 * std / (2 ** 0.5), rel=1e-6)
+
+
+def test_config_accepts_zero_minimum_with_positive_maximum():
+    config = SimulationConfig(min_service=0.0, mode_service=1.0, max_service=3.0)
+    assert config.min_service == 0.0
+    assert config.mode_service == 1.0
+    assert config.max_service == 3.0
