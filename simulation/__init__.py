@@ -12,6 +12,7 @@ from simulation.results_analysis import (
     analyze_scenarios,
     recommend_optimal_pumps,
 )
+from simulation.run import run_simulation
 from simulation.service_model import ServiceTimeModel, generate_service_time
 from simulation.simulation_engine import GasStationSimulator, ReplicationResult
 
@@ -37,4 +38,5 @@ __all__ = [
     "generate_service_time",
     "recommend_optimal_pumps",
     "run_full_experiment",
+    "run_simulation",
 ]
