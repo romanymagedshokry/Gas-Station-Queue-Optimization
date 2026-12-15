@@ -97,3 +97,49 @@ class ArrivalModel:
             "min_interarrival": min(gaps),
             "max_interarrival": max(gaps),
         }
+
+def generate_arrival_times(
+    rate: float,
+    duration: float,
+    seed: int | None = None,
+    rate_unit: str = "cars_per_minute",
+) -> list[float]:
+    """Generate cumulative arrival timestamps for a Poisson process.
+
+    Args:
+        rate: Positive arrival rate, expressed in rate_unit.
+        duration: Simulation horizon in minutes.
+        seed: Optional random seed for reproducible experiments.
+        rate_unit: "cars_per_minute" or "cars_per_hour". The simulation
+            clock and returned timestamps are always measured in minutes.
+
+    Returns:
+        Ascending arrival timestamps strictly less than duration.
+
+    Notes:
+        Inter-arrival times follow an exponential distribution with mean
+        1/lambda. Hourly rates are converted to cars/minute before sampling.
+    """
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not math.isfinite(rate) or rate <= 0:
+        raise ValueError("rate must be a finite positive number.")
+    if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration <= 0:
+        raise ValueError("duration must be a finite positive number of minutes.")
+
+    normalized_unit = rate_unit.strip().lower().replace("/", "_").replace(" ", "_")
+    if normalized_unit in {"cars_per_minute", "car_per_minute", "per_minute", "cars_minute"}:
+        rate_per_minute = float(rate)
+    elif normalized_unit in {"cars_per_hour", "car_per_hour", "per_hour", "cars_hour"}:
+        rate_per_minute = float(rate) / 60.0
+    else:
+        raise ValueError("rate_unit must be 'cars_per_minute' or 'cars_per_hour'.")
+
+    rng = random.Random(seed)
+    arrival_times: list[float] = []
+    current_time = 0.0
+    while True:
+        current_time += rng.expovariate(rate_per_minute)
+        if current_time >= duration:
+            break
+        arrival_times.append(current_time)
+    return arrival_times
+
