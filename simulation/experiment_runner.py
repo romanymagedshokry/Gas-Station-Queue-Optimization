@@ -90,6 +90,8 @@ class ExperimentReport:
             "pump_utilization",
             "pump_utilization_pct",
             "std_pump_utilization",
+            "per_pump_utilization",
+            "per_pump_utilization_pct",
             "avg_queue_length",
             "std_queue_length",
             "max_queue_length",
@@ -110,6 +112,9 @@ class ExperimentReport:
             writer.writeheader()
             for s in self.scenarios:
                 row = s.to_dict()
+                # Keep per-pump values machine-readable inside their CSV cells.
+                row["per_pump_utilization"] = json.dumps(row["per_pump_utilization"])
+                row["per_pump_utilization_pct"] = json.dumps(row["per_pump_utilization_pct"])
                 writer.writerow({k: row[k] for k in fieldnames})
 
         json_path = out_dir / "comparison_summary.json"
