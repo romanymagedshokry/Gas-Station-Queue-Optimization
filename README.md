@@ -599,7 +599,7 @@ deactivate
 
 # 13. Testing and Validation
 
-The project includes 25 test functions across simulation, configuration, queue, service, event-calendar, and Flask API components.
+The current repository source contains 39 test functions across simulation, configuration, queue, service, event-calendar, and Flask API components. See `docs/Testing_Report.md` for the inventory and the distinction between historical execution evidence and checks still pending.
 
 ## 13.1 Run Python Tests
 
@@ -703,7 +703,7 @@ Additional project documentation is available in the `docs/` directory.
 | S8 Flask Backend | S8 implementation, endpoints, validation, curl examples, and API testing |
 
 Sample API payloads are available in `examples/api_request.json` and `examples/api_response.json`.
-| User Guide | Application instructions |
+| User Guide | Application instructions (`docs/User_Guide.md`) |
 | Testing Report | Testing and validation |
 | Deployment Guide | Deployment instructions |
 | Team Contributions | Team responsibilities |
