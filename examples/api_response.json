@@ -1,0 +1,49 @@
+{
+  "example_note": "Illustrative response structure with shortened scenario data. A real /api/simulate response contains all eight pump scenarios, traces, and replication summaries.",
+  "config": {
+    "arrival_rate": 0.85,
+    "min_service": 2.0,
+    "mode_service": 3.5,
+    "max_service": 6.0,
+    "sim_duration": 480.0,
+    "num_replications": 30,
+    "base_seed": 42,
+    "min_pumps": 1,
+    "max_pumps": 8,
+    "wait_threshold": 2.0,
+    "time_unit": "minutes",
+    "cars_per_hour": 51.0,
+    "theoretical_mean_service": 3.8333,
+    "theoretical_mean_interarrival": 1.1765
+  },
+  "recommendation": {
+    "recommended_pumps": 5,
+    "wait_threshold": 2.0,
+    "feasible_pumps": [5, 6, 7, 8],
+    "achieved_wait_time": 0.3883,
+    "achieved_utilization_pct": 65.37,
+    "achieved_avg_queue_length": 0.3353,
+    "achieved_cars_served": 408.0,
+    "target_met": true,
+    "message_en": "Illustrative baseline recommendation; values depend on the submitted configuration.",
+    "message_ar": "مثال توضيحي؛ النتائج الفعلية تعتمد على إعدادات الطلب."
+  },
+  "scenarios": [
+    {
+      "num_pumps": 1,
+      "replications": 30,
+      "avg_waiting_time": 12.3456,
+      "waiting_time_ci95_upper": 13.4567,
+      "pump_utilization": 0.99,
+      "pump_utilization_pct": 99.0,
+      "avg_queue_length": 10.2,
+      "max_queue_length_peak": 35,
+      "cars_served": 100.0,
+      "meets_wait_target": false
+    }
+  ],
+  "default_detail_pump": 5,
+  "selected_pumps": 5,
+  "traces": {},
+  "replications": {}
+}
