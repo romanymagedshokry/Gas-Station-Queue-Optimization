@@ -1,0 +1,11 @@
+{
+  "arrival_rate": 0.85,
+  "min_service": 2.0,
+  "mode_service": 3.5,
+  "max_service": 6.0,
+  "sim_duration": 480,
+  "num_replications": 30,
+  "base_seed": 42,
+  "wait_threshold": 2.0,
+  "selected_pumps": null
+}
