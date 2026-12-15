@@ -700,6 +700,9 @@ Additional project documentation is available in the `docs/` directory.
 | Statistical Methodology | Metrics and statistical calculations |
 | Final Results | Experimental findings |
 | API Documentation | Backend API information |
+| S8 Flask Backend | S8 implementation, endpoints, validation, curl examples, and API testing |
+
+Sample API payloads are available in `examples/api_request.json` and `examples/api_response.json`.
 | User Guide | Application instructions |
 | Testing Report | Testing and validation |
 | Deployment Guide | Deployment instructions |
