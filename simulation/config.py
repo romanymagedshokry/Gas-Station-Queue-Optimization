@@ -51,8 +51,10 @@ class SimulationConfig:
 
         if self.arrival_rate <= 0:
             raise ValueError("arrival_rate must be greater than 0 cars/minute.")
-        if self.min_service <= 0:
-            raise ValueError("min_service must be greater than 0 minutes.")
+        if self.min_service < 0:
+            raise ValueError("min_service must be non-negative minutes.")
+        if self.max_service <= 0:
+            raise ValueError("max_service must be greater than 0 minutes.")
         if not (self.min_service <= self.mode_service <= self.max_service):
             raise ValueError("Service time parameters must satisfy min_service <= mode_service <= max_service.")
         if self.sim_duration <= 0:
