@@ -615,7 +615,7 @@ python -m pytest -v
 python3 -m pytest -v
 ```
 
-**Latest verification in the supplied project archive:** 19 simulation/unit tests passed. The repository contains 6 additional Flask API tests; they could not be run in the isolated verification environment because Flask was not installed. Install `requirements.txt` and run `python -m pytest -v` to execute the complete suite.
+**Verification status:** earlier archive notes recorded 19 simulation/unit tests passing, while six Flask API tests were blocked because Flask was absent from that environment. The current repository source has since grown to 39 test functions; see `docs/Testing_Report.md` for the current inventory and checks that still require a fresh run. Install `requirements.txt` and run `python -m pytest -v` before claiming the complete suite passes.
 
 ## 13.2 JavaScript Syntax Validation
 
